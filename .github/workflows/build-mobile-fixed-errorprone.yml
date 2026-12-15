@@ -172,6 +172,24 @@ jobs:
           gradle-version: "8.9"
           gradle-home-cache-cleanup: true
 
+      - name: Règles R8 (ignorer les annotations errorprone de Tink)
+        shell: bash
+        working-directory: ${{ env.ANDROID_DIR }}
+        run: |
+          set -euo pipefail
+          PRO="app/proguard-rules.pro"
+          touch "$PRO"
+          cat >> "$PRO" <<'EOF'
+
+          # Ajouté par le CI : annotations de compilation uniquement (Tink)
+          -dontwarn com.google.errorprone.annotations.**
+          -dontwarn javax.annotation.**
+          -dontwarn com.google.crypto.tink.**
+          EOF
+          echo "--- $PRO ---"; cat "$PRO"
+          echo "--- référence dans gradle ---"
+          grep -n "proguard" app/build.gradle* || echo "ATTENTION : aucun proguard référencé dans app/build.gradle"
+
       - name: Build Debug/Release APK (sans tests)
         shell: bash
         working-directory: ${{ env.ANDROID_DIR }}
@@ -429,7 +447,7 @@ jobs:
                 tail -n 60 "$LOG"
                 exit 1
               }
-
+              
             APP_PATH="$(find "$RUNNER_TEMP/DerivedData/Build/Products/Release-iphoneos" -maxdepth 2 -name '*.app' -type d | head -n 1 || true)"
             if [ -z "$APP_PATH" ]; then
               echo "::error::.app introuvable après compilation"
